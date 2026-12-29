@@ -1,0 +1,108 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>নিজর মানুষ - হোম ডেলিভারি</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f8f4;font-family:Arial,sans-serif;color:#183b25}
+header{background:#087b43;color:white;padding:20px}
+header h2{margin:0}
+header p{margin:5px 0}
+main{max-width:650px;margin:auto;padding:15px}
+input,textarea{width:100%;padding:13px;margin:8px 0;border:1px solid #ccc;border-radius:9px;font-size:15px}
+h3{margin-top:24px}
+.stores,.products{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.store,.product{background:white;padding:14px;border-radius:12px;border:1px solid #e0e8e0}
+.store button,.product button,.submit{background:#087b43;color:white;border:0;padding:10px;border-radius:8px;margin-top:10px}
+button{cursor:pointer}
+.cart{background:white;padding:15px;margin-top:20px;border-radius:12px}
+.cartitem{padding:10px 0;border-bottom:1px solid #ddd}
+.submit{width:100%;padding:14px;font-size:16px}
+small{color:#666}
+</style>
+</head>
+<body>
+<header>
+<h2>নিজর মানুষ</h2>
+<p>আপনার প্রয়োজন আমাদের দায়িত্ব</p>
+বিশ্বনাথ হোম ডেলিভারি সার্ভিস
+</header>
+<main>
+<h3>দোকান ও রেস্টুরেন্ট বাছাই করুন</h3>
+<div class="stores" id="stores"></div>
+<h3 id="shopTitle">পণ্য নির্বাচন করুন</h3>
+<div class="products" id="products"></div>
+<div class="cart">
+<h3>🛒 আপনার বাজারের তালিকা</h3>
+<div id="cart">এখনো পণ্য যোগ করেননি</div>
+<h3>মোট: ৳ <span id="total">0</span></h3>
+</div>
+<h3>ডেলিভারি ঠিকানা</h3>
+<input id="name" placeholder="আপনার নাম">
+<input id="phone" placeholder="মোবাইল নম্বর">
+<textarea id="address" placeholder="সম্পূর্ণ ঠিকানা"></textarea>
+<button class="submit" onclick="locationPin()">📍 বর্তমান লোকেশন নিন</button>
+<input id="location" placeholder="লোকেশন লিংক">
+<button class="submit" onclick="order()">অর্ডার নিশ্চিত করুন</button>
+</main>
+<script>
+const shops=[
+{id:1,name:"মুদি দোকান",items:[["চাল ১ কেজি",70],["ডাল ১ কেজি",120],["তেল ১ লিটার",175]]},
+{id:2,name:"কাঁচাবাজার",items:[["আলু ১ কেজি",35],["পেঁয়াজ ১ কেজি",60],["টমেটো ১ কেজি",50]]},
+{id:3,name:"মাছ ও মাংস",items:[["রুই মাছ ১ কেজি",350],["মুরগি ১ কেজি",190]]},
+{id:4,name:"রেস্টুরেন্ট",items:[["চিকেন বার্গার",180],["বিরিয়ানি",220],["পিজ্জা",350]]},
+{id:5,name:"ফলের দোকান",items:[["আপেল ১ কেজি",250],["কমলা ১ কেজি",220]]}
+];
+let active=1,cart=[];
+function showShops(){
+document.getElementById("stores").innerHTML=shops.map(s=>
+`<div class="store"><b>🏪 ${s.name}</b><br>
+<button onclick="openShop(${s.id})">দোকানে প্রবেশ</button></div>`).join("");
+}
+function openShop(id){
+active=id;
+let s=shops.find(x=>x.id===id);
+document.getElementById("shopTitle").innerText=s.name+" - পণ্য";
+document.getElementById("products").innerHTML=s.items.map((p,i)=>
+`<div class="product"><b>${p[0]}</b><br>৳${p[1]}<br>
+<button onclick="add(${id},${i})">কার্টে যোগ করুন</button></div>`).join("");
+}
+function add(id,i){
+let s=shops.find(x=>x.id===id),p=s.items[i];
+let old=cart.find(x=>x.id===id&&x.i===i);
+if(old)old.qty++;else cart.push({id,i,name:p[0],price:p[1],qty:1});
+showCart();
+}
+function showCart(){
+document.getElementById("cart").innerHTML=cart.map((x,i)=>
+`<div class="cartitem">${shops.find(s=>s.id===x.id).name}<br>
+${x.name} — ৳${x.price} × ${x.qty}
+<button onclick="change(${i},-1)">−</button>
+<button onclick="change(${i},1)">+</button></div>`).join("")||"এখনো পণ্য যোগ করেননি";
+document.getElementById("total").innerText=cart.reduce((a,x)=>a+x.price*x.qty,0);
+}
+function change(i,n){cart[i].qty+=n;if(cart[i].qty<1)cart.splice(i,1);showCart()}
+function locationPin(){
+if(!navigator.geolocation){alert("লোকেশন সুবিধা পাওয়া যাচ্ছে না");return}
+navigator.geolocation.getCurrentPosition(p=>{
+document.getElementById("location").value=
+"https://www.google.com/maps?q="+p.coords.latitude+","+p.coords.longitude;
+},()=>alert("লোকেশন ব্যবহারের অনুমতি দিন"));
+}
+function order(){
+if(!cart.length)return alert("আগে পণ্য বাছাই করুন");
+if(!document.getElementById("name").value||
+!document.getElementById("phone").value||
+!document.getElementById("address").value)
+return alert("নাম, ফোন ও ঠিকানা লিখুন");
+alert("ডেমো অর্ডার তৈরি হয়েছে। বাস্তব অর্ডারের জন্য Firebase সংযোগ করতে হবে।");
+}
+showShops();
+openShop(1);
+showCart();
+</script>
+</body>
+</html>
